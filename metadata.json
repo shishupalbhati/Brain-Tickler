@@ -1,0 +1,6 @@
+{
+  "name": "Nudge",
+  "description": "Minimal offline reminder app with single reminders and rotating categories.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
