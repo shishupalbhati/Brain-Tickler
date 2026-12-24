@@ -16,9 +16,16 @@ val PlusJakartaSans = FontFamily(
 )
 
 val Typography = Typography(
+  headlineLarge = TextStyle(
+    fontFamily = PlusJakartaSans,
+    fontWeight = FontWeight.Bold,
+    fontSize = 32.sp,
+    lineHeight = 38.sp,
+    letterSpacing = (-0.75).sp,
+  ),
   headlineMedium = TextStyle(
     fontFamily = PlusJakartaSans,
-    fontWeight = FontWeight.SemiBold,
+    fontWeight = FontWeight.Bold,
     fontSize = 26.sp,
     lineHeight = 32.sp,
     letterSpacing = (-0.5).sp,
@@ -32,7 +39,7 @@ val Typography = Typography(
   ),
   titleMedium = TextStyle(
     fontFamily = PlusJakartaSans,
-    fontWeight = FontWeight.Medium,
+    fontWeight = FontWeight.SemiBold,
     fontSize = 16.sp,
     lineHeight = 22.sp,
     letterSpacing = 0.sp,
@@ -47,13 +54,13 @@ val Typography = Typography(
   bodyMedium = TextStyle(
     fontFamily = PlusJakartaSans,
     fontWeight = FontWeight.Normal,
-    fontSize = 13.sp,
-    lineHeight = 18.sp,
+    fontSize = 13.5.sp,
+    lineHeight = 19.sp,
     letterSpacing = 0.1.sp,
   ),
   labelLarge = TextStyle(
     fontFamily = PlusJakartaSans,
-    fontWeight = FontWeight.Medium,
+    fontWeight = FontWeight.SemiBold,
     fontSize = 14.sp,
     lineHeight = 20.sp,
     letterSpacing = 0.1.sp,
@@ -63,6 +70,6 @@ val Typography = Typography(
     fontWeight = FontWeight.Medium,
     fontSize = 12.sp,
     lineHeight = 16.sp,
-    letterSpacing = 0.2.sp,
+    letterSpacing = 0.15.sp,
   ),
 )

@@ -3,6 +3,6 @@
     <item
         android:width="66dp"
         android:height="66dp"
-        android:drawable="@drawable/ic_nudge_foreground_clean"
+        android:drawable="@drawable/ic_brain_tickler_logo"
         android:gravity="center" />
 </layer-list>

@@ -21,7 +21,7 @@ class ExampleRobolectricTest {
   fun `read string from context`() {
     val context = ApplicationProvider.getApplicationContext<Context>()
     val appName = context.getString(R.string.app_name)
-    assertEquals("Nudge", appName)
+    assertEquals("Brain Tickler", appName)
   }
 
   @Test
@@ -86,5 +86,36 @@ class ExampleRobolectricTest {
     val decoded = ReminderStore.decode(raw)
     assertEquals(15, decoded.first().intervalValue)
     assertEquals(15L, decoded.first().intervalMinutes)
+  }
+
+  @Test
+  fun `notes persist newest first without touching reminders`() = runTest {
+    val context = ApplicationProvider.getApplicationContext<Context>()
+    val reminder = ReminderGroup(
+      id = "keep-me",
+      name = "Hydrate",
+      items = listOf("Hydrate"),
+      intervalValue = 60,
+      intervalUnit = IntervalUnit.MINUTES,
+    )
+    ReminderStore.save(context, reminder)
+
+    val older = Note(id = "n1", title = "First", body = "Line one\nLine two", updatedAt = 1_000L)
+    val newer = Note(id = "n2", title = "Second", body = "Latest thought", updatedAt = 2_000L)
+    ReminderStore.saveNote(context, older)
+    Thread.sleep(5)
+    ReminderStore.saveNote(context, newer)
+
+    val notes = ReminderStore.observeNotes(context).first()
+    assertEquals(2, notes.size)
+    assertEquals("n2", notes[0].id)
+    assertEquals("Line one", notes[1].previewLine())
+
+    ReminderStore.deleteNote(context, "n2")
+    assertEquals(1, ReminderStore.observeNotes(context).first().size)
+    assertTrue(ReminderStore.observeAll(context).first().any { it.id == "keep-me" })
+
+    ReminderStore.deleteNote(context, "n1")
+    ReminderStore.delete(context, "keep-me")
   }
 }

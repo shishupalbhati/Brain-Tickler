@@ -1,12 +1,17 @@
 <resources>
-    <string name="app_name">Nudge</string>
+    <string name="app_name">Brain Tickler</string>
     <string name="notification_channel_name">Reminders</string>
     <string name="notification_channel_description">Periodic offline reminders and rotating category prompts</string>
+    <string name="tab_reminders">Reminders</string>
+    <string name="tab_notes">Notes</string>
     <string name="cd_add_reminder">Add reminder or category</string>
+    <string name="cd_add_note">Add note</string>
     <string name="cd_delete_item">Delete item</string>
     <string name="cd_toggle_reminder">Toggle %1$s</string>
     <string name="empty_title">No reminders yet</string>
     <string name="empty_subtitle">Tap + to add a reminder or category</string>
+    <string name="notes_empty_title">No notes yet</string>
+    <string name="notes_empty_subtitle">Tap + to jot something down</string>
     <string name="permission_denied_message">Notifications are off. Reminders will not appear until allowed.</string>
     <string name="permission_allow">Allow</string>
     <string name="permission_settings">Settings</string>
@@ -30,8 +35,15 @@
     <string name="action_delete">Delete</string>
     <string name="delete_confirm_title">Delete \"%1$s\"?</string>
     <string name="delete_confirm_body">This stops its scheduled notifications and removes it from your device.</string>
+    <string name="delete_note_confirm_title">Delete note?</string>
+    <string name="delete_note_confirm_body">\"%1$s\" will be permanently removed from your device.</string>
+    <string name="note_title_placeholder">Title</string>
+    <string name="note_body_placeholder">Write your note…</string>
+    <string name="note_untitled">Untitled</string>
     <string name="sheet_title_new">New reminder</string>
     <string name="sheet_title_edit">Edit</string>
+    <string name="note_sheet_title_new">New note</string>
+    <string name="note_sheet_title_edit">Edit note</string>
     <string name="next_item_hint">Next: %1$d of %2$d</string>
     <string name="cd_add_item">Add item</string>
     <string name="cd_edit_item">Edit item</string>

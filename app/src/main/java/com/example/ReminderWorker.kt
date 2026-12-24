@@ -48,8 +48,9 @@ class ReminderWorker(
     const val NOTIFICATION_ID = 1001 // Single fixed ID so every new notification replaces the previous one
     private const val KEY_GROUP_ID = "group_id"
     private const val WORK_TAG = "nudge_reminder"
+    private const val ACCENT_COLOR_INT = 0xFFD97757.toInt()
 
-    private fun workName(id: String) = "reminder_$id"
+    internal fun workName(id: String) = "reminder_$id"
 
     fun hasNotificationPermission(context: Context): Boolean {
       val systemEnabled = NotificationManagerCompat.from(context).areNotificationsEnabled()
@@ -78,7 +79,11 @@ class ReminderWorker(
       }
     }
 
-    fun schedule(context: Context, group: ReminderGroup) {
+    fun schedule(
+      context: Context,
+      group: ReminderGroup,
+      replaceExisting: Boolean = true,
+    ) {
       val workManager = WorkManager.getInstance(context)
       if (!group.enabled || group.items.isEmpty()) {
         workManager.cancelUniqueWork(workName(group.id))
@@ -92,9 +97,15 @@ class ReminderWorker(
         .addTag(WORK_TAG)
         .build()
 
+      val policy = if (replaceExisting) {
+        ExistingPeriodicWorkPolicy.CANCEL_AND_REENQUEUE
+      } else {
+        ExistingPeriodicWorkPolicy.KEEP
+      }
+
       workManager.enqueueUniquePeriodicWork(
         workName(group.id),
-        ExistingPeriodicWorkPolicy.CANCEL_AND_REENQUEUE,
+        policy,
         request,
       )
     }
@@ -117,12 +128,15 @@ class ReminderWorker(
       )
 
       val notification = NotificationCompat.Builder(context, CHANNEL_ID)
-        .setSmallIcon(R.drawable.ic_stat_nudge)
+        .setSmallIcon(R.drawable.ic_stat_brain_tickler)
+        .setColor(ACCENT_COLOR_INT)
         .setContentTitle(title)
         .setContentText(body)
         .setStyle(NotificationCompat.BigTextStyle().bigText(body))
         .setPriority(NotificationCompat.PRIORITY_DEFAULT)
         .setCategory(NotificationCompat.CATEGORY_REMINDER)
+        .setWhen(System.currentTimeMillis())
+        .setShowWhen(true)
         .setAutoCancel(true)
         .setOnlyAlertOnce(false)
         .setContentIntent(pendingIntent)

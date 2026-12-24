@@ -10,11 +10,17 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import org.json.JSONArray
 import org.json.JSONObject
+import java.text.SimpleDateFormat
+import java.util.Calendar
+import java.util.Date
+import java.util.Locale
 import java.util.UUID
 
+// Keep DataStore name and reminders key identical so existing saved reminders are preserved.
 val Context.reminderDataStore: DataStore<Preferences> by preferencesDataStore(name = "nudge_reminders")
 
 private val REMINDERS_JSON_KEY = stringPreferencesKey("reminders_json")
+private val NOTES_JSON_KEY = stringPreferencesKey("notes_json")
 
 enum class IntervalUnit {
   MINUTES,
@@ -67,6 +73,33 @@ data class ReminderGroup(
   }
 }
 
+data class Note(
+  val id: String = UUID.randomUUID().toString(),
+  val title: String,
+  val body: String,
+  val updatedAt: Long = System.currentTimeMillis(),
+) {
+  fun previewLine(): String =
+    body.lineSequence()
+      .map { it.trim() }
+      .firstOrNull { it.isNotEmpty() }
+      .orEmpty()
+
+  fun formattedDate(nowMillis: Long = System.currentTimeMillis()): String {
+    val now = Calendar.getInstance().apply { timeInMillis = nowMillis }
+    val then = Calendar.getInstance().apply { timeInMillis = updatedAt }
+    val sameDay = now.get(Calendar.YEAR) == then.get(Calendar.YEAR) &&
+      now.get(Calendar.DAY_OF_YEAR) == then.get(Calendar.DAY_OF_YEAR)
+    val sameYear = now.get(Calendar.YEAR) == then.get(Calendar.YEAR)
+    val pattern = when {
+      sameDay -> "h:mm a"
+      sameYear -> "MMM d"
+      else -> "MMM d, yyyy"
+    }
+    return SimpleDateFormat(pattern, Locale.getDefault()).format(Date(updatedAt))
+  }
+}
+
 object ReminderStore {
 
   fun observeAll(context: Context): Flow<List<ReminderGroup>> =
@@ -74,17 +107,35 @@ object ReminderStore {
       decode(prefs[REMINDERS_JSON_KEY])
     }
 
-  suspend fun save(context: Context, group: ReminderGroup) {
+  /**
+   * Saves [group] atomically while preserving the latest persisted rotation index when updating
+   * an existing entry. Returns (previous, saved) so callers only reschedule when needed.
+   */
+  suspend fun save(context: Context, group: ReminderGroup): Pair<ReminderGroup?, ReminderGroup> {
+    var previous: ReminderGroup? = null
+    var saved: ReminderGroup = group
     context.reminderDataStore.edit { prefs ->
       val current = decode(prefs[REMINDERS_JSON_KEY]).toMutableList()
       val existingIdx = current.indexOfFirst { it.id == group.id }
       if (existingIdx >= 0) {
-        current[existingIdx] = group.copy(currentIndex = group.normalizedIndex())
+        val existing = current[existingIdx]
+        previous = existing
+        val preservedIndex = if (group.items.isEmpty()) {
+          0
+        } else {
+          ((existing.currentIndex % group.items.size) + group.items.size) % group.items.size
+        }
+        val next = group.copy(currentIndex = preservedIndex)
+        current[existingIdx] = next
+        saved = next
       } else {
-        current.add(group.copy(currentIndex = 0))
+        val next = group.copy(currentIndex = 0)
+        current.add(next)
+        saved = next
       }
       prefs[REMINDERS_JSON_KEY] = encode(current)
     }
+    return previous to saved
   }
 
   suspend fun delete(context: Context, id: String) {
@@ -94,19 +145,28 @@ object ReminderStore {
     }
   }
 
-  suspend fun setEnabled(context: Context, id: String, enabled: Boolean): ReminderGroup? {
-    var updatedGroup: ReminderGroup? = null
+  /**
+   * Updates enabled flag without resetting currentIndex.
+   * Returns (previousEnabled, updatedGroup) or null if id was not found.
+   */
+  suspend fun setEnabled(
+    context: Context,
+    id: String,
+    enabled: Boolean,
+  ): Pair<Boolean, ReminderGroup>? {
+    var result: Pair<Boolean, ReminderGroup>? = null
     context.reminderDataStore.edit { prefs ->
       val current = decode(prefs[REMINDERS_JSON_KEY]).toMutableList()
       val idx = current.indexOfFirst { it.id == id }
       if (idx >= 0) {
+        val previousEnabled = current[idx].enabled
         val next = current[idx].copy(enabled = enabled)
         current[idx] = next
-        updatedGroup = next
+        result = previousEnabled to next
         prefs[REMINDERS_JSON_KEY] = encode(current)
       }
     }
-    return updatedGroup
+    return result
   }
 
   /**
@@ -135,6 +195,32 @@ object ReminderStore {
       result = updated to text
     }
     return result
+  }
+
+  fun observeNotes(context: Context): Flow<List<Note>> =
+    context.reminderDataStore.data.map { prefs ->
+      decodeNotes(prefs[NOTES_JSON_KEY]).sortedByDescending { it.updatedAt }
+    }
+
+  suspend fun saveNote(context: Context, note: Note) {
+    context.reminderDataStore.edit { prefs ->
+      val current = decodeNotes(prefs[NOTES_JSON_KEY]).toMutableList()
+      val stamped = note.copy(updatedAt = System.currentTimeMillis())
+      val existingIdx = current.indexOfFirst { it.id == note.id }
+      if (existingIdx >= 0) {
+        current[existingIdx] = stamped
+      } else {
+        current.add(stamped)
+      }
+      prefs[NOTES_JSON_KEY] = encodeNotes(current.sortedByDescending { it.updatedAt })
+    }
+  }
+
+  suspend fun deleteNote(context: Context, id: String) {
+    context.reminderDataStore.edit { prefs ->
+      val updated = decodeNotes(prefs[NOTES_JSON_KEY]).filterNot { it.id == id }
+      prefs[NOTES_JSON_KEY] = encodeNotes(updated)
+    }
   }
 
   internal fun encode(groups: List<ReminderGroup>): String {
@@ -186,6 +272,39 @@ object ReminderStore {
               currentIndex = obj.optInt("currentIndex", 0),
             )
           )
+        }
+      }
+    } catch (_: Exception) {
+      emptyList()
+    }
+  }
+
+  internal fun encodeNotes(notes: List<Note>): String {
+    val array = JSONArray()
+    notes.forEach { note ->
+      val obj = JSONObject().apply {
+        put("id", note.id)
+        put("title", note.title)
+        put("body", note.body)
+        put("updatedAt", note.updatedAt)
+      }
+      array.put(obj)
+    }
+    return array.toString()
+  }
+
+  internal fun decodeNotes(rawJson: String?): List<Note> {
+    if (rawJson.isNullOrBlank()) return emptyList()
+    return try {
+      val array = JSONArray(rawJson)
+      buildList {
+        for (i in 0 until array.length()) {
+          val obj = array.optJSONObject(i) ?: continue
+          val id = obj.optString("id").ifBlank { continue }
+          val title = obj.optString("title")
+          val body = obj.optString("body")
+          val updatedAt = obj.optLong("updatedAt", 0L)
+          add(Note(id = id, title = title, body = body, updatedAt = updatedAt))
         }
       }
     } catch (_: Exception) {

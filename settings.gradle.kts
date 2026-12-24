@@ -22,6 +22,6 @@ dependencyResolutionManagement {
   }
 }
 
-rootProject.name = "Nudge"
+rootProject.name = "Brain Tickler"
 
 include(":app")

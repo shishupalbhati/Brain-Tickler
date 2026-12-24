@@ -1,6 +1,6 @@
 {
-  "name": "Nudge",
-  "description": "Minimal offline reminder app with single reminders and rotating categories.",
+  "name": "Brain Tickler",
+  "description": "Minimal offline reminders, rotating categories, and personal notes.",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }
